@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# Coleta na nuvem: mantém o painel atualizado com o computador desligado.
+#
+# A cada 15 minutos o GitHub roda uma máquina temporária, coleta as vendas do
+# Roblox com o cookie guardado nos segredos e publica o painel — já cifrado —
+# no GitHub Pages.
+#
+# ANTES DE USAR, cadastre dois segredos em
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+#
+#   ROBLOSECURITY   o cookie da conta que enxerga as vendas
+#   ROBUX_SENHA     a senha que vai abrir o painel no celular
+#
+# E, opcionalmente:
+#   DISCORD_WEBHOOK aviso no Discord quando o cookie da nuvem expirar
+#
+# Nada disso aparece no código nem nos arquivos publicados. Os segredos ficam
+# cifrados em repouso e só são expostos ao processo deste job.
+# ---------------------------------------------------------------------------
+name: Coletar Robux
+
+on:
+  schedule:
+    # A cada 15 minutos. O GitHub não garante pontualidade em execuções
+    # agendadas — atrasos de alguns minutos são normais e não quebram nada,
+    # porque a coleta é incremental e busca tudo o que apareceu desde a última.
+    - cron: "*/15 * * * *"
+  # Permite rodar na hora, pelo botão "Run workflow", para testar sem esperar.
+  workflow_dispatch:
+
+# Só o necessário para publicar. Sem isto o token do job teria permissão de
+# escrita no repositório inteiro.
+permissions:
+  contents: write
+
+# Duas execuções ao mesmo tempo brigariam pelo mesmo arquivo de banco. A
+# segunda espera a primeira terminar em vez de sobrescrever o histórico.
+concurrency:
+  group: coleta-robux
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar o Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar o necessário
+        # Só o que a coleta usa. A interface gráfica, os gráficos e o
+        # Playwright ficam de fora: não existe tela num runner, e cada pacote
+        # a menos é meio minuto a menos em cada execução.
+        run: pip install --quiet requests tzdata cryptography
+
+      - name: Coletar e publicar
+        env:
+          ROBLOSECURITY: ${{ secrets.ROBLOSECURITY }}
+          ROBUX_SENHA: ${{ secrets.ROBUX_SENHA }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          python -m app.main --cloud --saida docs --config config.nuvem.json --no-log-file
+
+      - name: Publicar o resultado
+        # `git diff --quiet` evita um commit vazio quando nada mudou — sem
+        # isso o histórico ganharia 96 commits por dia sem conteúdo.
+        run: |
+          git config user.name  "Robux Monitor"
+          git config user.email "robux-monitor@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "Nada mudou nesta rodada."
+          else
+            git commit -m "Atualiza painel — $(date -u '+%d/%m %H:%M UTC')"
+            # A cada 15 min o remoto pode ter avançado; rebase antes de enviar.
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+            git push
+          fi
