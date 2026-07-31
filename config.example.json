@@ -1,0 +1,71 @@
+{
+  "_comentario": "Copie para ~/.robux_monitor/config.json e ajuste. Os cookies podem ficar vazios aqui e ser preenchidos pela interface, ou vir das variáveis de ambiente ROBLOSECURITY / ROBLOSECURITY_<ACCOUNT_ID>.",
+  "refresh_interval_minutes": 5,
+  "_modo": "'daily' zera a contagem no horario abaixo; 'rolling' usa sempre as ultimas window_hours horas. 21:00 em Brasilia = meia-noite UTC = virada do dia no Roblox.",
+  "window_mode": "daily",
+  "daily_reset_time": "21:00",
+  "window_hours": 24.0,
+  "timezone": "America/Sao_Paulo",
+  "auto_refresh_enabled": true,
+  "fetch_balances": true,
+  "encrypt_cookies": true,
+  "_alertas": "Deixe em 0 para desligar cada regra. Notificação no Windows requer 'pip install winotify'.",
+  "desktop_notifications": true,
+  "discord_webhook_url": "",
+  "alert_sale_threshold": 500,
+  "daily_goal_robux": 0,
+  "alert_pending_released": true,
+  "alert_released_threshold": 100,
+  "alert_session_errors": true,
+  "minimize_to_tray": true,
+  "start_minimized": false,
+  "accounts": [
+    {
+      "account_id": "principal",
+      "label": "Principal",
+      "cookie": "",
+      "enabled": true,
+      "monitor_user_account": false,
+      "group_ids": [
+        1234567,
+        7654321
+      ],
+      "group_names": {
+        "1234567": "Meu Grupo Principal",
+        "7654321": "Grupo Secundário"
+      }
+    },
+    {
+      "_comentario": "Segunda conta: outro cookie, outros grupos. Todas são coletadas juntas.",
+      "account_id": "alt",
+      "label": "Conta Alt UGC",
+      "cookie": "",
+      "enabled": true,
+      "monitor_user_account": true,
+      "group_ids": [
+        9999999
+      ],
+      "group_names": {
+        "9999999": "Grupo da Alt"
+      }
+    }
+  ],
+  "preferred_browser": "auto",
+  "database_path": "~/.robux_monitor/robux_monitor.db",
+  "export_directory": "~/Documents",
+  "page_size": 100,
+  "max_pages": 40,
+  "parallel_workers": 6,
+  "min_request_interval": 0.35,
+  "enrich_asset_types": true,
+  "include_pending": true,
+  "use_playwright_fallback": true,
+  "request_timeout": 20.0,
+  "_incremental": "Busca só as vendas novas em vez de repaginar o período inteiro. A cada full_sweep_every coletas faz uma varredura completa para reconciliar.",
+  "incremental_collection": true,
+  "full_sweep_every": 12,
+  "appearance_mode": "dark",
+  "color_theme": "blue",
+  "backfill_on_start": true,
+  "backfill_max_days": 7
+}

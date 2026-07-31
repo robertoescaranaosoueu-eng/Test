@@ -1,0 +1,35 @@
+{
+  "_leia_me": [
+    "Configuração usada SÓ pela coleta na nuvem (GitHub Actions).",
+    "Não coloque o cookie aqui: ele vem do segredo ROBLOSECURITY.",
+    "Preencha group_ids com os IDs dos seus grupos, ou crie a variável",
+    "ROBUX_GRUPOS com os IDs separados por vírgula.",
+    "Para descobrir os IDs, rode no seu PC: python -m app.main --list-groups"
+  ],
+  "accounts": [
+    {
+      "account_id": "nuvem",
+      "label": "Nuvem",
+      "enabled": true,
+      "monitor_user_account": false,
+      "group_ids": []
+    }
+  ],
+  "timezone": "America/Sao_Paulo",
+  "window_mode": "daily",
+  "daily_reset_time": "21:00",
+  "database_path": "dados/robux_monitor.db",
+  "fetch_balances": true,
+  "encrypt_cookies": false,
+  "incremental_collection": true,
+  "enrich_asset_types": true,
+  "use_playwright_fallback": false,
+  "desktop_notifications": false,
+  "show_money": true,
+  "money_currency": "BRL",
+  "usd_to_brl": 5.40,
+  "devex_usd_per_100k": 380.0,
+  "daily_goal_robux": 0,
+  "min_request_interval": 0.5,
+  "parallel_workers": 4
+}

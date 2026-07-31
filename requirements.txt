@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Robux Monitor 24h — dependências
+# Instale com:  pip install -r requirements.txt
+# ---------------------------------------------------------------------------
+
+# Interface gráfica moderna (o Tkinter em si vem com o Python;
+# no Linux pode ser preciso: sudo apt install python3-tk)
+customtkinter>=5.2.2
+
+# Requisições HTTP com sessão persistente
+requests>=2.32.0
+
+# Gráficos
+matplotlib>=3.8.0
+
+# Exportação para Excel (.xlsx)
+openpyxl>=3.1.2
+
+# Base de fusos horários — obrigatória no Windows, onde o sistema não
+# fornece a tzdata que o módulo zoneinfo precisa.
+tzdata>=2024.1; sys_platform == "win32"
+
+# ---------------------------------------------------------------------------
+# Opcionais — tudo abaixo degrada com elegância se não estiver instalado
+# ---------------------------------------------------------------------------
+
+# Fallback de coleta via navegador real (recomendado).
+# Depois de instalar, rode também:  playwright install chromium
+playwright>=1.44.0
+
+# Importação automática do cookie .ROBLOSECURITY do navegador instalado.
+browser-cookie3>=0.19.1
+
+# Notificação nativa do Windows (alertas de venda, meta e liberação).
+winotify>=1.1.0; sys_platform == "win32"
+
+# Ícone na bandeja do sistema (rodar minimizado continuando a coletar).
+pystray>=0.19.5
+pillow>=10.0.0
+
+# QR Code do endereço do site, para abrir no celular apontando a câmera.
+# Sem ele o app mostra o link em texto e continua funcionando normalmente.
+qrcode>=7.4.2
+
+# O endereço público do site usa o "cloudflared", que NÃO é um pacote Python:
+# é um executável único da Cloudflare. Baixe em
+#   https://github.com/cloudflare/cloudflared/releases/latest
+# e coloque cloudflared.exe na pasta deste projeto. Sem ele, o site continua
+# funcionando na rede local.
+
+# ---------------------------------------------------------------------------
+# Desenvolvimento e empacotamento (opcional)
+# ---------------------------------------------------------------------------
+# pytest>=8.0.0
+# pyinstaller>=6.0.0      # gera o .exe:  python build_exe.py
