@@ -65,6 +65,7 @@ jobs:
           ROBLOSECURITY: ${{ secrets.ROBLOSECURITY }}
           ROBUX_SENHA: ${{ secrets.ROBUX_SENHA }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          ROBUX_GRUPOS: ${{ secrets.ROBUX_GRUPOS }}
         run: |
           python -m app.main --cloud --saida docs --config config.nuvem.json --no-log-file
 
