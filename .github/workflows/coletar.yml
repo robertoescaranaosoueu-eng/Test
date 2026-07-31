@@ -1,40 +1,64 @@
 # ---------------------------------------------------------------------------
 # Coleta na nuvem: mantém o painel atualizado com o computador desligado.
 #
-# A cada 15 minutos o GitHub roda uma máquina temporária, coleta as vendas do
+# A cada 5 minutos o GitHub roda uma máquina temporária, coleta as vendas do
 # Roblox com o cookie guardado nos segredos e publica o painel — já cifrado —
 # no GitHub Pages.
 #
-# ANTES DE USAR, cadastre dois segredos em
-#   Settings -> Secrets and variables -> Actions -> New repository secret
+# ANTES DE USAR
+# -------------
+# 1. Cadastre os segredos em
+#    Settings -> Secrets and variables -> Actions -> New repository secret
 #
-#   ROBLOSECURITY   o cookie da conta que enxerga as vendas
-#   ROBUX_SENHA     a senha que vai abrir o painel no celular
+#      ROBLOSECURITY   o cookie da conta que enxerga as vendas
+#      ROBUX_SENHA     a senha que vai abrir o painel no celular
 #
-# E, opcionalmente:
-#   DISCORD_WEBHOOK aviso no Discord quando o cookie da nuvem expirar
+#    E, opcionalmente:
+#      DISCORD_WEBHOOK aviso no Discord quando o cookie da nuvem expirar
+#
+# 2. Em Settings -> Pages, ponha **Source: GitHub Actions**.
+#    (Se estiver como "Deploy from a branch", troque — este fluxo publica
+#     direto, sem commitar nada.)
 #
 # Nada disso aparece no código nem nos arquivos publicados. Os segredos ficam
 # cifrados em repouso e só são expostos ao processo deste job.
+#
+# POR QUE NADA É COMMITADO
+# ------------------------
+# A versão anterior gravava o painel e o banco cifrado dentro do repositório, a
+# cada rodada. Parecia inofensivo e não era: o banco cifrado tem alguns
+# megabytes e, por ser cifrado, muda **inteiro** a cada gravação — o git não
+# consegue guardar só a diferença. Na prática eram ~1,7 GB por dia de histórico
+# permanente, e o repositório estouraria em poucos dias.
+#
+# Agora cada coisa vai para o lugar certo:
+#
+#   o painel  -> publicado direto no Pages, como artefato (não entra no git)
+#   o banco   -> guardado no cache do Actions (não entra no git)
+#
+# O repositório volta a guardar só o código, e o histórico para de crescer.
 # ---------------------------------------------------------------------------
 name: Coletar Robux
 
 on:
   schedule:
-    # A cada 15 minutos. O GitHub não garante pontualidade em execuções
-    # agendadas — atrasos de alguns minutos são normais e não quebram nada,
-    # porque a coleta é incremental e busca tudo o que apareceu desde a última.
-    - cron: "*/15 * * * *"
+    # A cada 5 minutos — o intervalo mínimo que o GitHub aceita em `schedule`.
+    #
+    # Ele **não** garante pontualidade: em horário de pico as execuções
+    # agendadas atrasam, e um "a cada 5" costuma sair a cada 5–15 na prática.
+    # Nada quebra por isso: a coleta é incremental e busca tudo o que apareceu
+    # desde a última, então um atraso só adia o número, não o perde.
+    - cron: "*/5 * * * *"
   # Permite rodar na hora, pelo botão "Run workflow", para testar sem esperar.
   workflow_dispatch:
 
-# Só o necessário para publicar. Sem isto o token do job teria permissão de
-# escrita no repositório inteiro.
 permissions:
-  contents: write
+  contents: read   # só ler o código; nada mais é gravado no repositório
+  pages: write     # publicar o painel
+  id-token: write  # exigido pelo deploy oficial do Pages
 
-# Duas execuções ao mesmo tempo brigariam pelo mesmo arquivo de banco. A
-# segunda espera a primeira terminar em vez de sobrescrever o histórico.
+# Duas execuções ao mesmo tempo brigariam pelo mesmo banco. A segunda espera a
+# primeira terminar em vez de sobrescrever o histórico.
 concurrency:
   group: coleta-robux
   cancel-in-progress: false
@@ -43,6 +67,9 @@ jobs:
   coletar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
 
     steps:
       - name: Baixar o repositório
@@ -60,30 +87,49 @@ jobs:
         # a menos é meio minuto a menos em cada execução.
         run: pip install --quiet requests tzdata cryptography
 
+      # O banco é o que dá memória à nuvem: sem ele, cada rodada recomeçaria do
+      # zero e o painel perderia o histórico, a comparação com ontem e os
+      # cursores que evitam o rate limit. A chave muda a cada execução (o cache
+      # do Actions é imutável depois de gravado) e o `restore-keys` pega sempre
+      # a versão mais recente que existir.
+      - name: Recuperar o banco da rodada anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: estado/base.db.enc
+          key: robux-base-${{ github.run_id }}
+          restore-keys: robux-base-
+
       - name: Coletar e publicar
         env:
           ROBLOSECURITY: ${{ secrets.ROBLOSECURITY }}
           ROBUX_SENHA: ${{ secrets.ROBUX_SENHA }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          ROBUX_GRUPOS: ${{ secrets.ROBUX_GRUPOS }}
-          TESTE: "FUNCIONANDO"
         run: |
-          echo "TESTE=$TESTE"
-          echo "ROBUX_GRUPOS=$ROBUX_GRUPOS"
-          python -m app.main --cloud --saida docs --config config.nuvem.json --no-log-file
+          mkdir -p estado
+          python -m app.main --cloud \
+            --saida docs \
+            --base-cifrada estado/base.db.enc \
+            --config config.nuvem.json \
+            --no-log-file
 
-      - name: Publicar o resultado
-        # `git diff --quiet` evita um commit vazio quando nada mudou — sem
-        # isso o histórico ganharia 96 commits por dia sem conteúdo.
-        run: |
-          git config user.name  "Robux Monitor"
-          git config user.email "robux-monitor@users.noreply.github.com"
-          git add docs/
-          if git diff --cached --quiet; then
-            echo "Nada mudou nesta rodada."
-          else
-            git commit -m "Atualiza painel — $(date -u '+%d/%m %H:%M UTC')"
-            # A cada 15 min o remoto pode ter avançado; rebase antes de enviar.
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-            git push
-          fi
+      - name: Guardar o banco para a próxima rodada
+        # `if: always()` de propósito: mesmo quando a coleta falha (cookie
+        # vencido, por exemplo), o banco continua valendo e precisa sobreviver.
+        # Perdê-lo transformaria um problema temporário em perda de histórico.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: estado/base.db.enc
+          key: robux-base-${{ github.run_id }}
+
+      - name: Preparar o Pages
+        uses: actions/configure-pages@v5
+
+      - name: Empacotar o painel
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Publicar
+        id: publicar
+        uses: actions/deploy-pages@v4
