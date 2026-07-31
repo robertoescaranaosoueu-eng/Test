@@ -1,0 +1,47 @@
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Dados locais — NUNCA versione: o config.json contém o seu cookie de sessão
+config.json
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Exportações
+*.csv
+*.xlsx
+*.json
+!config.example.json
+!config.nuvem.json
+!.github/**/*.json
+
+# O painel publicado e o banco cifrado da nuvem NÃO entram no repositório.
+#
+# Eles eram commitados a cada rodada, e o banco cifrado — que tem alguns
+# megabytes e muda inteiro toda vez, porque dado cifrado não comprime nem
+# gera diferença — fazia o histórico crescer ~1,7 GB por dia. Agora o painel
+# é publicado direto no Pages (como artefato) e o banco vive no cache do
+# Actions. Os dois caminhos ficam fora do git de propósito.
+docs/
+estado/
+
+# O cloudflared é um executável de ~55 MB baixado da Cloudflare, não código
+# deste projeto. Cada pessoa baixa o seu.
+cloudflared
+cloudflared.exe
+config.yml
+
+# Sistema
+.DS_Store
+Thumbs.db

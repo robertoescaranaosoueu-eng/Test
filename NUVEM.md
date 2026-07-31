@@ -74,15 +74,23 @@ Se você já tem, pule.
 
 ## 3. Descobrir os IDs dos seus grupos
 
-No **seu computador**, na pasta `robux_monitor` do Desktop, abra o Prompt de
-Comando ali dentro (clique na barra de endereço do Explorador, escreva `cmd` e
-dê Enter) e rode:
+O jeito mais rápido: **abra a página do grupo no Roblox e olhe o endereço**.
 
 ```
-.venv\Scripts\python.exe -m app.main --list-groups
+roblox.com/groups/1234567/Nome-Do-Seu-Grupo
+                  ^^^^^^^ é este número
 ```
 
-Anote os números da coluna `ID`. Você vai precisar deles no passo 5.
+Anote um por grupo. Você vai precisar deles no passo 5.
+
+> Se preferir a lista completa do que aquele cookie enxerga, no **seu
+> computador**, na pasta `robux_monitor` do Desktop, abra o Prompt de Comando
+> ali dentro (clique na barra de endereço do Explorador, escreva `cmd` e dê
+> Enter) e rode:
+>
+> ```
+> .venv\Scripts\python.exe -m app.main --list-groups
+> ```
 
 ---
 
@@ -139,7 +147,7 @@ Crie um de cada vez:
 |---|---|
 | `ROBLOSECURITY` | O cookie da conta. Cole o valor **inteiro**, começando em `_\|WARNING:-DO-NOT-SHARE-THIS...` |
 | `ROBUX_SENHA` | Uma senha que **você inventa agora** — mínimo 12 caracteres. É a que abre o painel no celular, e a única coisa protegendo os seus números. Prefira uma **frase** que você lembre (`minha loja vende chapeu`) a uma senha curta e complicada: contra quem testa senhas por força bruta, comprimento vale muito mais que símbolo. O script recusa senhas fracas antes de publicar. |
-| `ROBUX_GRUPOS` | Os IDs do passo 3, separados por vírgula. Ex.: `1234567,7654321` |
+| `ROBUX_GRUPOS` | Os IDs do passo 3, separados por vírgula. Ex.: `1234567,7654321`. Pode até colar a URL do grupo inteira — ele extrai o número. **Sem este segredo a coleta falha**, e é o erro mais comum. |
 | `DISCORD_WEBHOOK` | *(opcional)* A URL do seu webhook, para ser avisado se o cookie cair |
 
 > **Onde pegar o cookie:** no navegador, com a conta logada no Roblox, aperte

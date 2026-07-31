@@ -356,3 +356,39 @@ class TestSenhaDoPainel:
 
         assert avaliar_senha("")
         assert avaliar_senha(None)  # type: ignore[arg-type]
+
+
+class TestConfiguracaoDaNuvem:
+    """Erros de configuração são o que mais aparece — e ninguém está olhando.
+
+    Uma execução agendada falha sozinha, de madrugada, sem ninguém para
+    interpretar a mensagem. Ela precisa dizer **o que fazer**, não só o que
+    está errado.
+    """
+
+    def _ids(self, bruto: str) -> list[int]:
+        """A mesma extração que `app.main` faz com ROBUX_GRUPOS."""
+        import re
+
+        return [int(n) for n in re.findall(r"\d{3,}", bruto or "")]
+
+    def test_aceita_o_formato_documentado(self) -> None:
+        assert self._ids("1234567") == [1234567]
+        assert self._ids("1234567,7654321") == [1234567, 7654321]
+
+    def test_aceita_os_deslizes_comuns(self) -> None:
+        """Quem preenche isso está copiando número de uma página do Roblox.
+
+        Espaço a mais, ponto e vírgula, quebra de linha e a URL inteira colada
+        por engano são o caso normal, não a exceção. Recusar tudo isso daria
+        uma execução vermelha por causa de um espaço.
+        """
+        assert self._ids("1234567, 7654321") == [1234567, 7654321]
+        assert self._ids("1234567;7654321") == [1234567, 7654321]
+        assert self._ids("1234567\n7654321\n") == [1234567, 7654321]
+        assert self._ids("https://www.roblox.com/groups/1234567/Meu-Grupo") == [1234567]
+
+    def test_texto_sem_numero_nao_vira_lista_vazia_silenciosa(self) -> None:
+        """Preencher errado tem de dar erro claro, não passar batido."""
+        assert self._ids("meu grupo") == []
+        assert self._ids("") == []

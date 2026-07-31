@@ -1787,7 +1787,7 @@ pip install pytest
 pytest tests -v
 ```
 
-555 testes cobrindo o que mais importa:
+558 testes cobrindo o que mais importa:
 
 - o **pacote publicado**, verificado pela regra que o torna útil: **ele leva
   dados, não conclusões**. Testes fixam que as vendas vão venda a venda (para

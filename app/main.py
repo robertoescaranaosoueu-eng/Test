@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import sys
 import threading
 from pathlib import Path
@@ -353,11 +354,24 @@ def run_cloud(manager: SettingsManager, args: argparse.Namespace) -> int:
 
     # Grupos pelo ambiente, para quem prefere não editar JSON. O valor do
     # arquivo continua valendo quando a variável não existe.
-    grupos = (os.environ.get("ROBUX_GRUPOS") or "").replace(";", ",")
-    if grupos.strip():
-        settings.accounts[0].group_ids = [
-            int(parte) for parte in grupos.split(",") if parte.strip().isdigit()
-        ]
+    #
+    # A extração é tolerante de propósito: quem preenche isso está copiando
+    # números de uma página do Roblox, e é natural colar a URL inteira, separar
+    # com espaço, ou deixar uma quebra de linha no fim. Exigir o formato exato
+    # transformaria um deslize de digitação numa execução vermelha com uma
+    # mensagem que não explica nada.
+    bruto = os.environ.get("ROBUX_GRUPOS") or ""
+    encontrados = [int(n) for n in re.findall(r"\d{3,}", bruto)]
+    if encontrados:
+        settings.accounts[0].group_ids = encontrados
+    elif bruto.strip():
+        print(
+            f"\n[ERRO] A variável ROBUX_GRUPOS foi preenchida ({bruto.strip()[:60]!r})\n"
+            "       mas não achei nenhum número de grupo nela.\n"
+            "       Esperado: só os IDs, separados por vírgula. Ex.: 1234567,7654321\n",
+            file=sys.stderr,
+        )
+        return 2
     if os.environ.get("ROBUX_CONTA_PESSOAL", "").strip().lower() in ("1", "true", "sim"):
         settings.accounts[0].monitor_user_account = True
 
@@ -369,10 +383,24 @@ def run_cloud(manager: SettingsManager, args: argparse.Namespace) -> int:
 
     if not settings.accounts[0].has_targets:
         print(
-            "\n[ERRO] Nenhum grupo configurado para a nuvem.\n"
-            "       Preencha 'group_ids' em config.nuvem.json, ou crie a\n"
-            "       variável ROBUX_GRUPOS com os IDs separados por vírgula.\n"
-            "       Para descobrir os IDs: python -m app.main --list-groups\n",
+            "\n[ERRO] Falta dizer QUAL grupo monitorar. O cookie e a senha estão\n"
+            "       certos — só isto está faltando.\n"
+            "\n"
+            "       COMO RESOLVER (1 minuto):\n"
+            "\n"
+            "       1. Abra a página do seu grupo no Roblox. O endereço é assim:\n"
+            "             roblox.com/groups/1234567/NomeDoGrupo\n"
+            "                              ^^^^^^^ este número é o ID\n"
+            "\n"
+            "       2. No GitHub: Settings -> Secrets and variables -> Actions\n"
+            "          -> New repository secret\n"
+            "             Name:   ROBUX_GRUPOS\n"
+            "             Secret: 1234567          (vários? separe por vírgula)\n"
+            "\n"
+            "       3. Actions -> Coletar Robux -> Run workflow\n"
+            "\n"
+            "       (No seu PC, 'python -m app.main --list-groups' também lista\n"
+            "        os IDs de todos os grupos que o cookie enxerga.)\n",
             file=sys.stderr,
         )
         return 2

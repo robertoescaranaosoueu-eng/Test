@@ -163,6 +163,53 @@ class TestTexto:
         assert "Melhor hora" in mensagem
         assert nivel == "good"  # o povoamento faz cada dia render mais
 
+    def test_um_grupo_nao_ganha_quebra_por_grupo(
+        self, settings: AppSettings, db: Database
+    ) -> None:
+        """Com um grupo só, a seção repetiria o total que já está no topo."""
+        povoar(db, settings)
+        _, mensagem, _ = build_report_text(settings, db, due_period(settings))
+        assert "Por grupo" not in mensagem
+
+    def test_dois_grupos_aparecem_com_participacao(
+        self, settings: AppSettings, db: Database
+    ) -> None:
+        """Quem acompanha dois grupos quer saber qual deles puxou o dia."""
+        povoar(db, settings)
+        periodo = due_period(settings)
+
+        # Uma venda de um segundo grupo dentro do período do resumo.
+        db.upsert_sales(
+            [
+                Sale(
+                    transaction_id="outro",
+                    created_utc=periodo.start + timedelta(minutes=5),
+                    item_name="Camisa",
+                    item_type="Camisa",
+                    robux=500,
+                    item_id=7777,
+                    source_id=77,
+                    source_name="Segundo Grupo",
+                )
+            ]
+        )
+        _, mensagem, _ = build_report_text(settings, db, periodo)
+        assert "Por grupo" in mensagem
+        assert "Segundo Grupo" in mensagem
+
+        # As participações listadas têm de somar 100% — se uma fonte ficasse de
+        # fora, o resumo diria que o dia foi menor do que foi.
+        partes = [
+            linha for linha in mensagem.splitlines() if linha.strip().endswith("%)")
+            or "%)" in linha
+        ]
+        percentuais = [
+            int(linha.split("(")[-1].split("%")[0])
+            for linha in partes
+            if "(" in linha and "%)" in linha
+        ]
+        assert sum(percentuais) == 100
+
     def test_traz_o_valor_em_dinheiro(self, settings: AppSettings, db: Database) -> None:
         povoar(db, settings)
         periodo = due_period(settings)
